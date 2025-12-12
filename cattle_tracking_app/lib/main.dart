@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "Cattle Tracking App",
-      home: const DashboardScreen(),
+      home:  DashboardScreen(),
     );
   }
 }

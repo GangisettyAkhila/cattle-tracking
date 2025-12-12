@@ -1,98 +1,143 @@
-import 'package:cattle_tracking_app/screens/alert.dart';
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:cattle_tracking_app/screens/alert.dart';
+import 'package:cattle_tracking_app/screens/cattle_list.dart';
 
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+class DashboardScreen extends StatefulWidget {
+  DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  late GoogleMapController _mapController;
+
+  static const CameraPosition _initialCamera = CameraPosition(
+    target: LatLng(12.9716, 77.5946),
+    zoom: 14,
+  );
+
+  Future<void> _handleReturn(dynamic result) async {
+    if (result is Map && result["centerOn"] is LatLng) {
+      LatLng pos = result["centerOn"];
+      _mapController.animateCamera(CameraUpdate.newLatLngZoom(pos, 16));
+    }
+  }
+
+  Widget _drawerItem(IconData icon, String title, Widget page) {
+    return Builder(
+      builder: (context) {
+        final width = MediaQuery.of(context).size.width;
+
+        return ListTile(
+          leading: Icon(icon, size: width * 0.06),
+          title: Text(title, style: TextStyle(fontSize: width * 0.045)),
+          onTap: () async {
+            Navigator.pop(context);
+            var result = await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => page),
+            );
+            await _handleReturn(result);
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // appbar
-      appBar: AppBar(
-        title: Row(
+      drawer: Drawer(
+        child: Column(
           children: [
-            const SizedBox(width: 12),
-
-            Image.asset(
-              'images/logo.png',
-              height: 34,
-              width: 34,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 34,
-                  width: 34,
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-
-                  child: const Icon(Icons.pets, size: 20, color: Colors.green),
-                );
-              },
+            Container(
+              height: MediaQuery.of(context).size.height * 0.22,
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              color: Colors.green,
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                "Menu",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: MediaQuery.of(context).size.width * 0.06,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
-            const SizedBox(width: 12),
 
-            const Text(
-              "Dashboard",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  _drawerItem(Icons.dashboard, "Dashboard", DashboardScreen()),
+                  _drawerItem(
+                    Icons.pets,
+                    "Cattle List",
+                    const CattleListScreen(),
+                  ),
+                  _drawerItem(
+                    Icons.warning_amber,
+                    "Alerts",
+                    const AlertsScreen(),
+                  ),
+                ],
               ),
             ),
           ],
         ),
+      ),
 
+      appBar: AppBar(
+        title: const Text("Cattle Tracker"),
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.notifications_none),
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const AlertsScreen()),
+                MaterialPageRoute(builder: (_) => const AlertsScreen()),
               );
             },
-            icon: const Icon(Icons.notifications_none),
           ),
-
-          const SizedBox(width: 8),
         ],
       ),
 
       body: Column(
         children: [
           Expanded(
-            child: Container(
-              margin: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Center(
-                child: Text(
-                  "Map will appear here",
-                  style: TextStyle(color: Colors.black54),
-                ),
-              ),
+            child: GoogleMap(
+              initialCameraPosition: _initialCamera,
+              zoomControlsEnabled: false,
+              onMapCreated: (controller) => _mapController = controller,
             ),
           ),
 
           const SizedBox(height: 8),
 
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: const [
-                _StatCard(label: "Total", value: "0", icon: Icons.pets),
+                _StatCard(label: "Total", value: "3", icon: Icons.pets),
                 _StatCard(
                   label: "Active",
-                  value: "0",
+                  value: "2",
                   icon: Icons.check_circle,
                 ),
                 _StatCard(
                   label: "Alerts",
-                  value: "0",
+                  value: "1",
                   icon: Icons.warning_amber,
                 ),
               ],
@@ -127,12 +172,9 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
-        ],
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 24, color: Colors.green),
           const SizedBox(height: 6),
